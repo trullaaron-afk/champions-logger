@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Champions replay logger</title>
+<meta name="claude:search" content="Turns a Pokémon Champions battle recording into a Pokémon Showdown replay file. The page reads the moves and HP from a video, or the person clicks each move, target and HP result on a red and blue battle court, then checks the steps and downloads an HTML replay or battle log. Also known as a battle logger, replay maker or draft league match recorder.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17151c);--ink:light-dark(#17151c,#f5f2fa);--soft:light-dark(#5d5868,#b5aec2);--line:light-dark(#d9d5e0,#3b3646);--fill:light-dark(#f2f0f5,#24212c);--p1:#1f5bc4;--p2:#c92f45;--p1t:light-dark(#1a4fae,#8db4ff);--p2t:light-dark(#b3243a,#ff97a5);--hot:#ffd23f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;line-height:1.05;margin:0}h1{font-size:34px}h2{font-size:26px}h3{font-size:20px}p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}input,select,textarea{background:var(--bg);border:1.5px solid var(--line);border-radius:8px;padding:8px 10px;min-height:44px;width:100%}textarea{line-height:1.4}
+button{background:var(--fill);border:1.5px solid transparent;border-radius:8px;padding:8px 14px;min-height:44px;font-weight:600;cursor:pointer}button:hover{border-color:var(--ink)}button[aria-pressed=true]{background:var(--ink);color:var(--bg)}button:disabled{opacity:.45;cursor:default;border-color:transparent}
+.go{background:var(--hot);color:#17151c}:focus-visible{outline:3px solid #8a63e8;outline-offset:2px}
+label{font-weight:600;font-size:15px}input[type=checkbox]{width:22px;height:22px;min-height:0;flex:none;margin:0;accent-color:#6b45c9}
+.wrap{max-width:1240px;margin:auto;padding-inline:max(16px,3vw)}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.stack{display:grid;gap:12px}.tick{display:flex;gap:8px;align-items:center;min-height:44px;font-weight:500}.soft{color:var(--soft);font-size:15px}.bad{color:var(--p2t);font-weight:600}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header .wrap{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding-block:14px}header h1{flex:1 1 280px}header select{width:auto;max-width:230px}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+</style>
+<header><div class="wrap"><h1>Champions replay logger</h1><div class="row"><select id="games" aria-label="Saved battles"></select><button id="new">New battle</button></div>
+<nav aria-label="Steps"><button data-view="video">From video</button><button data-view="teams">Teams</button><button data-view="battle">Battle</button><button data-view="export">Export</button></nav></div></header>
+<p id="msg" class="wrap soft" role="status">Loading the Pokédex…</p>
+<style>
+#court{background:linear-gradient(90deg,var(--p1) 50%,var(--p2) 50%);color:#fff;position:relative;overflow:hidden}
+#court .lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#court .wrap{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px clamp(20px,6vw,90px);padding-block:18px 20px}
+#court h2{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}#court h2 small{font:600 15px Barlow,sans-serif;align-self:end}
+.half{display:grid;gap:10px;align-content:start}.half:last-child{text-align:start}
+.mon{display:block;width:100%;text-align:left;background:#fff;color:#17151c;border:3px solid transparent;border-radius:10px;padding:9px 12px;min-height:84px;font-weight:500}.mon:hover{border-color:#17151c}.mon[aria-pressed=true]{background:#fff;color:#17151c;border-color:var(--hot);box-shadow:0 0 0 3px #17151c}.mon.ko{opacity:.6}
+.mon b{font:700 21px/1.1 "Barlow Condensed",sans-serif;display:flex;justify-content:space-between;gap:8px}.bar{display:block;height:9px;border-radius:5px;background:#d9d5e0;margin:6px 0 5px;overflow:hidden}.bar i{display:block;height:100%;background:#2f9e54}.bar i.mid{background:#e0a100}.bar i.low{background:#d23}
+.mon span.t{font-size:14px;color:#4b4656;display:block}.bench{display:flex;flex-wrap:wrap;gap:6px}.bench span{background:#0003;border-radius:6px;padding:3px 8px;font-size:14px}.bench .ko{text-decoration:line-through;opacity:.7}
+.conds{font-size:14px;font-weight:600;min-height:20px}#sky{grid-column:1/-1;text-align:center;font-weight:600;font-size:15px;background:#17151c;border-radius:8px;padding:5px 12px;justify-self:center}
+@media(max-width:560px){#court .wrap{gap:12px}.mon{padding:8px 9px}.mon b{font-size:18px}}
+#play{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:32px;padding-block:22px 60px;align-items:start}@media(max-width:900px){#play{grid-template-columns:minmax(0,1fr)}}
+.acts{display:flex;flex-wrap:wrap;gap:6px}.acts button{padding:6px 11px}
+.tg{border-top:1.5px solid var(--line);padding-top:12px;display:grid;gap:10px}.tg .f{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px}.f label{display:grid;gap:3px}
+#hits{display:grid;gap:4px}#hits button{text-align:left;display:flex;justify-content:space-between;gap:8px}#hits small{color:var(--soft);font-weight:500}
+.foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-top:1.5px solid var(--line);padding-top:14px}
+#log .shotbtn{display:block;padding:0;margin-top:6px;border:0;background:none;min-height:0;width:min(260px,100%)}#log img.shot{display:block;width:100%;border-radius:6px}#player video{width:100%;border-radius:8px;margin-top:10px;background:#000}#notes .bad{padding-block:6px}#log .time{font-variant-numeric:tabular-nums}
+#log{list-style:none;margin:10px 0 0;padding:0;max-height:640px;overflow:auto}#log li.turn{font:700 19px "Barlow Condensed",sans-serif;padding:12px 0 4px}#log li.ev{display:flex;gap:4px;align-items:start;border-top:1px solid var(--line)}#log li.ev>div{flex:1;padding:9px 0;font-size:15px}#log li button{padding:4px 8px;font-size:14px;background:none;font-weight:500;color:var(--soft)}#log li.here{border-bottom:4px solid var(--hot)}#log li.ed{background:var(--fill)}
+.res{display:grid;grid-template-columns:auto minmax(0,1fr) 96px;gap:8px;align-items:center}
+</style>
+<main id="battle" hidden><section id="court" aria-label="Battlefield"></section><div class="wrap" id="play"><section id="form" class="stack"></section><section><div class="row" style="justify-content:space-between"><h2>Battle so far</h2><div class="row"><button id="undo">Undo</button><button id="redo">Redo</button></div></div><div id="notes"></div><div id="player"></div><ol id="log"></ol></section></div></main>
+<main id="video" class="wrap" hidden></main>
+<style>#prog{height:16px;border-radius:8px;background:var(--fill);overflow:hidden}#prog i{display:block;height:100%;width:0;background:var(--p1)}#video img{width:100%;max-width:820px;border-radius:8px;display:block}#video input[type=file]{padding:14px;border-style:dashed}
+#teams,#export,#video{padding-block:18px 60px}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:26px}.two>div{border-top:8px solid var(--p1);padding-top:12px}.two>div:nth-child(2){border-color:var(--p2)}.chips{display:flex;flex-wrap:wrap;gap:6px}.chips span{background:var(--fill);border-radius:6px;padding:4px 9px;font-size:15px}
+table{border-collapse:collapse;width:100%}th,td{text-align:end;padding:8px 6px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}th:first-child,td:first-child{text-align:start}th{font-size:14px;color:var(--soft)}pre{background:var(--fill);padding:14px;border-radius:8px;font-size:13px;max-height:320px;overflow:auto;margin:0}</style>
+<main id="teams" class="wrap" hidden></main><main id="export" class="wrap" hidden></main>
+<script src="engine.js"></script><script src="reader.js"></script><script src="app.js"></script>
+</body></html>
