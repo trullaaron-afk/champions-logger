@@ -58,7 +58,7 @@ function parseTeam(txt){
       if(/^={3}/.test(line))continue;
       let [head,item='']=line.replace(/^\d+[.)]\s*/,'').split(/\s@\s/); let g='',nick='';
       head=head.replace(/\s*\((M|F)\)\s*$/,(_,x)=>(g=x,'')).trim();
-      const p=/^(.*)\(([^()]+)\)$/.exec(head); if(p&&D.s[id(p[2])]){nick=p[1].trim();head=p[2]}
+      const p=/^(.*)\(([^()]+)\)$/.exec(head); if(p&&p[1].trim()&&(D.s[id(p[2])]||find(p[2])&&!find(head))){nick=p[1].trim();head=p[2]}
       const sp=find(head); const mon={sp:sp?sp.n:head.trim(),nick,g,item:item.trim(),ab:'',mv:[],bad:!sp};
       if(sp&&sp.m){const b=D.s[id(sp.b)]; if(sp.m!==1&&!mon.item)mon.item=sp.m; if(b)mon.sp=b.n}
       if(full)for(const l of L.slice(1)){ if(/^Ability:/i.test(l))mon.ab=l.slice(8).trim(); else if(/^-\s/.test(l)){const mv=D.m[id(l.slice(1).split('/')[0])]; if(mv)mon.mv.push(mv.n)} }
@@ -70,8 +70,15 @@ function parseTeam(txt){
 function find(name){
   const n=id(name); if(D.s[n])return D.s[n];
   let m=/^mega(.+?)(x|y)?$/.exec(n); if(m&&D.s[m[1]+'mega'+(m[2]||'')])return D.s[m[1]+'mega'+(m[2]||'')];
-  const pre={alolan:'alola',hisuian:'hisui',galarian:'galar',paldean:'paldea'};
-  for(const k in pre)if(n.startsWith(k)&&D.s[n.slice(k.length)+pre[k]])return D.s[n.slice(k.length)+pre[k]];
+  // forms in any order and spelling: "Hisuian Goodra", "Goodra Hisui", "Goodra-H", "H-Goodra", "Wash Rotom", "Rotom (Wash)"
+  const REG={alolan:'alola',alola:'alola',a:'alola',hisuian:'hisui',hisui:'hisui',h:'hisui',galarian:'galar',galar:'galar',g:'galar',paldean:'paldea',paldea:'paldea',p:'paldea'};
+  const w=String(name).toLowerCase().replace(/[’']/g,'').split(/[^a-z0-9]+/).filter(Boolean);
+  if(w.length>1)for(let i=0;i<w.length;i++){const rest=w.filter((_,j)=>j!==i).join('');
+    for(const f of[REG[w[i]],w[i]])if(f&&(f!==w[i]||w[i].length>1)&&D.s[rest+f])return D.s[rest+f];
+    for(const f of[REG[w[i]],w[i]])if(f&&(f!==w[i]||w[i].length>1)&&D.s[f+rest])return D.s[f+rest]
+    const o=w.filter((_,j)=>j!==i);if(REG[w[i]]&&o.length>1){const k=o[0]+REG[w[i]]+o.slice(1).join('');if(D.s[k])return D.s[k]}}
+  for(const k in REG)if(k.length>1&&n.startsWith(k)&&D.s[n.slice(k.length)+REG[k]])return D.s[n.slice(k.length)+REG[k]];
+  for(const k in REG)if(k.length>1&&n.endsWith(k)&&D.s[n.slice(0,-k.length)+REG[k]])return D.s[n.slice(0,-k.length)+REG[k]];
   return null;
 }
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
