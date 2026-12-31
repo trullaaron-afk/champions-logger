@@ -67,6 +67,7 @@ function parseTeam(txt){
   }
   return out;
 }
+function aim(S,s,mv){const m=S.active?.[s];if(!mv)return'';if(id(mv.n)==='expandingforce'&&S.field?.['Psychic Terrain']&&m&&!(S.types||(()=>[]))(m).includes('Flying')&&id(m.ab)!=='levitate'&&m.item!=='Air Balloon')return'allAdjacentFoes';return mv.g}
 function find(name){
   const n=id(name); if(D.s[n])return D.s[n];
   let m=/^mega(.+?)(x|y)?$/.exec(n); if(m&&D.s[m[1]+'mega'+(m[2]||'')])return D.s[m[1]+'mega'+(m[2]||'')];
@@ -184,7 +185,7 @@ function compile(game,upto=game.events.length){
     case'move':{
       const u=need(e.s),mv=D.m[id(e.m)]; if(!mv)throw 0; if(u.fnt)warn(`${u.name} already fainted`);
       if(e.m!=='Struggle')u.mv.add(mv.n);
-      const TG=(e.tg||[]).filter(t=>mon(t.s)); const spread=/allAdjacent|allAdjacentFoes/.test(mv.g)&&S.dbl&&TG.length>1;
+      const TG=(e.tg||[]).filter(t=>mon(t.s)); S.types=types; const spread=/allAdjacent|allAdjacentFoes/.test(aim(S,e.s,mv))&&S.dbl&&TG.length>1;
       const self=/^(self|allySide|allyTeam|allies|all|foeSide|scripted)$/.test(mv.g)&&!TG.length;
       const landed=TG.filter(t=>!['miss','protect','immune'].includes(t.r)); const allMiss=TG.length&&TG.every(t=>t.r==='miss');
       const main=self?(mv.g==='foeSide'?foes(e.s)[0]:e.s):(TG[0]?.s||'');
@@ -310,6 +311,6 @@ function replayFile(game,S,readable=''){
   return `<!DOCTYPE html>\n<meta charset="utf-8" />\n<!-- version 1 -->\n<title>${t} replay: ${esc(p1)} vs. ${esc(p2)}</title>\n<style>\n${STYLE}\n</style>\n<div class="wrapper replay-wrapper" style="max-width:1180px;margin:0 auto">\n<input type="hidden" name="replayid" value="${replayId(game)}" />\n<div class="battle"></div><div class="battle-log"></div><div class="replay-controls"></div><div class="replay-controls-2"></div>\n<h1 style="font-weight:normal;text-align:center"><strong>${t}</strong><br />${esc(p1)} vs. ${esc(p2)}</h1>\n<script type="text/plain" class="battle-log-data">${S.log.replace(/<\/?script/gi,'').replace(/\//g,'\\/')}</script>\n</div>\n<div class="battle-log battle-log-inline"><div class="inner">${readable}</div></div>\n</div>\n<script>\nlet daily = Math.floor(Date.now()/1000/60/60/24);document.write('<script src="https://play.pokemonshowdown.com/js/replay-embed.js?version'+daily+'"></'+'script>');\n</script>\n`;
 }
 const replayId=g=>`championslogger-${g.format}-${Math.floor((g.at||0)/1000)}`;
-root.Engine={id,D,load,FORMATS,STAT,STATUS,WEATHER,FIELD,SIDE,VNAME,CAUSE,hp,eff,parseTeam,find,compile,residuals,hazards,replayFile,replayId,esc};
+root.Engine={id,D,load,FORMATS,STAT,STATUS,WEATHER,FIELD,SIDE,VNAME,CAUSE,hp,eff,parseTeam,find,aim,compile,residuals,hazards,replayFile,replayId,esc};
 })(typeof window==='undefined'?globalThis:window);
 if(typeof module!=='undefined')module.exports=globalThis.Engine;

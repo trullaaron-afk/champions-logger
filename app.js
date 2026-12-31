@@ -27,10 +27,10 @@ function put(e){const ev=copy(G().events);if(editing!=null){ev[editing]=e;commit
 function start(t,s){d={t,s};if(t==='move')Object.assign(d,{m:'',tg:[]});if(t==='hp')Object.assign(d,{c:'Other'});if(t==='cant')d.r='flinch';if(t==='status')d.st='brn';if(t==='boost')Object.assign(d,{k:'atk',n:1});if(t==='vol')Object.assign(d,{v:'confusion',on:1});if(t==='item')Object.assign(d,{n:S.active[s]?.item||'',on:0});if(t==='ability')d.a=S.active[s]?.ab||(D.s[id(S.active[s]?.cur)]?.a||[])[0]||'';if(t==='field')Object.assign(d,{kind:'weather',k:'RainDance',on:1});if(t==='end')d.r=E.residuals(S);if(t==='mega'){const f=megas(s);if(f.length===1)d.f=f[0].n}if(t==='lead')d.slots={},d.ab={}}
 const megas=s=>{const m=S.active[s];return m?(D.megas[D.s[id(m.sp)]?.b]||[]).slice().sort((a,b)=>(b.c||0)-(a.c||0)):[]};
 
-function setMove(name){const mv=D.m[id(name)];if(!mv)return;const s=d.s;d={t:'move',s,m:mv.n,tg:[]};const g=mv.g;
+function setMove(name){const mv=D.m[id(name)];if(!mv)return;const s=d.s;d={t:'move',s,m:mv.n,tg:[]};const g=E.aim(S,s,mv);
   let T=g==='allAdjacentFoes'?foes(s):g==='allAdjacent'?[...foes(s),...ally(s)]:/^(self|allySide|allyTeam|allies|all|foeSide|scripted)$/.test(g)?[]:/Ally$/.test(g)?ally(s):foes(s).length===1?foes(s):[];
   d.tg=T.map(x=>({s:x,r:'hit'}));if(id(mv.n)==='knockoff')d.tg.forEach(t=>t.knock=S.active[t.s].item||'')}
-const single=mv=>mv&&!/^(allAdjacent|allAdjacentFoes|self|allySide|allyTeam|allies|all|foeSide|scripted)$/.test(mv.g);
+const single=(mv,s)=>mv&&!/^(allAdjacent|allAdjacentFoes|self|allySide|allyTeam|allies|all|foeSide|scripted)$/.test(s?E.aim(S,s,mv):mv.g);
 function setSwitch(i){d.i=i;d.hz=E.hazards(S,d.s,i);const m=S.mons[d.s.slice(0,2)][i];d.ab=entryAb(m);d.hp=null}
 const entryAbs=m=>{const a=[...(m.ab?[m.ab]:D.s[id(m.cur)]?.a||[])].filter(x=>ANN.has(id(x)));return a};
 const entryAb=m=>m&&m.ab&&ANN.has(id(m.ab))?m.ab:'';
@@ -42,7 +42,7 @@ function hpPair(k,o,key,m){const v=o[key],gain=v!=null&&v>m.hp;
 function moveForm(){const u=S.active[d.s],mv=D.m[id(d.m)];
   let o=`<label for="mvq">Move</label><div class="chips">${[...u.mv].map(n=>btn(esc(n),()=>{setMove(n);render()},'',d.m===n)).join('')}</div>${inp('mvq',d.m||'',e=>hits(e.value),'placeholder="Type any move, then press Enter"')}<div id="hits"></div>`;
   if(!mv)return o;
-  const one=single(mv),cand=/Ally/.test(mv.g)?ally(d.s):[...foes(d.s),...ally(d.s)];
+  const one=single(mv,d.s),cand=/Ally/.test(mv.g)?ally(d.s):[...foes(d.s),...ally(d.s)];
   if(one&&cand.length>1)o+=`<div class="row"><b>Target</b>${cand.map(s=>btn(esc(nm(s)),()=>{d.tg=[{s,r:'hit',...(id(d.m)==='knockoff'?{knock:S.active[s].item||''}:{})}];render('hp-t0')},'',d.tg[0]?.s===s)).join('')}</div>`;
   if(d.fail)return o+tick('Move failed',1,e=>{d.fail=e.checked;render()});
   if(!d.charge)d.tg.forEach((t,i)=>{const m=S.active[t.s];if(!m)return;const dmg=mv.q!=='S',hit=!t.r||t.r==='hit';const ef=E.eff(mv.t,S.types(m));
@@ -119,7 +119,7 @@ const need=p=>{const u=unknown(p),f=forms(p);return(f.length?`<p class="soft">${
 
 function finish(){const e=copy(d),clean=o=>{for(const k in o)if(k[0]==='_')delete o[k]};clean(e);const fail=t=>{note=t;render()};
   delete e.chk;if(e.t==='move'){const mv=D.m[id(e.m)];if(!mv)return fail('Pick a move first.');e.m=mv.n;delete e.self;e.tg.forEach(clean);if(e.fail)e.tg=[];
-    if(!e.fail&&!e.charge){if(single(mv)&&!e.tg.length&&foes(e.s).length)return fail('Pick a target.');for(const t of e.tg){if((!t.r||t.r==='hit')&&mv.q!=='S'&&t.hp==null)return fail(`Enter how much HP ${nm(t.s)} had left, like 34 or 81/175.`)}}}
+    if(!e.fail&&!e.charge){if(single(mv,e.s)&&!e.tg.length&&foes(e.s).length)return fail('Pick a target.');for(const t of e.tg){if((!t.r||t.r==='hit')&&mv.q!=='S'&&t.hp==null)return fail(`Enter how much HP ${nm(t.s)} had left, like 34 or 81/175.`)}}}
   if(e.t==='lead'){const need=p=>Math.min(S.dbl?2:1,S.mons[p].length);for(const p of['p1','p2'])if(S.slots.filter(s=>s.startsWith(p)&&e.slots[s]!=null).length<need(p))return fail(`Choose every lead for ${S.names[p]}.`)}
   if(e.t==='switch'){if(e.i==null)return fail('Pick who came in.');e.hz=(e.hz||[]).filter(z=>z.on!==false).map(z=>{const y={...z};delete y.on;delete y._;return y});if(e.hz.some(z=>'hp'in z&&z.hp==null))return fail('Enter the HP left after the hazard.')}
   if(e.t==='mega'&&!e.f)return fail('Pick the Mega Evolution.');if(e.t==='form'&&!e.f)return fail('Pick the new form.');
