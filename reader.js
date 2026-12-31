@@ -104,8 +104,15 @@ const WORDS='the opposing used sent out withdrew went back come flinched couldn 
 const COMMON='some come came from with that this into have been were will would could cannot still again more less much many what when then than them they there their here also just only even ever every other each both half whole field team ally allies partner foes foe moves move turn turns hits time times rest keep kept gave give gone done made make took take tried same seem seems away down over under back fully high higher lower lowest highest stat stats item items held hold hidden sudden while after before during being cant wont dont isnt wasnt wasn isn hasn didn nothing happened long longer became become becomes began begins start'.split(' ');
 const WSET=new Set([...WORDS,...COMMON]),fixed={};
 const spell=s=>s.replace(/[A-Za-z]{4,}/g,w=>{const l=w.toLowerCase();if(WSET.has(l))return w;if(l in fixed)return fixed[l]||w;let b='',v=l.length>6?2.02:1.02;for(const x of WORDS)if(Math.abs(x.length-l.length)<2&&x.length>3){const n=dist(l.replace(/f/g,'t'),x.replace(/f/g,'t'))+(l===x?0:.01);if(n<v){v=n;b=x}}const known=['m','i','a','s'].some(k=>D[k][l])||Object.keys(D.m).some(k=>k.includes(l));fixed[l]=known?'':b;return fixed[l]||w});
+// who a message is about: "The opposing Kingdra fainted!" -> Kingdra
+const SUBJ=/^(?:the opposing |opposing )?([a-z][a-z .'-]{1,20}?)(?:'s? | (?:fainted|used|was|is|went|restored|had|became|fell|rose|avoided|protected|flinched|couldn|hurt|took|withdrew)\b)/i,whoC={};
+const whoIs=t=>{const x=SUBJ.exec(strip(t));if(!x)return null;const n=x[1].trim().toLowerCase();if(n in whoC)return whoC[n];
+  const sp=Object.values(D.s).map(z=>z.b);let b=null,v=.7;for(const c of sp){const q=like(n,c);if(q>v){v=q;b=c}}return whoC[n]=b||n};
 function tidy(list,gap=2.6){ // join repeated readings of one message
-  const r=[];for(const m of list){const L=r[r.length-1];const q=L?like(L.text,m.text):0,one=L&&like(L.text.split(' ')[0],m.text.split(' ')[0])>.6;if(L&&m.t-L.t2<gap&&(q>.8&&one&&(Math.min(L.conf,m.conf)<80||q>.93)||q>.6&&Math.min(L.conf,m.conf)<62)){L.t2=m.t;if(m.conf>L.conf){L.text=m.text;L.conf=m.conf}}else r.push({...m,t2:m.t})}return r}
+  const r=[];for(const m of list){const L=r[r.length-1];const q=L?like(L.text,m.text):0,one=L&&like(L.text.split(' ')[0],m.text.split(' ')[0])>.6;
+    // "The opposing Kingambit fainted!" then "The opposing Kingdra fainted!" are two messages, not one read twice
+    const a=L&&whoIs(L.text),b=whoIs(m.text),other=a&&b&&a!==b&&like(a,b)<.75;
+    if(L&&!other&&m.t-L.t2<gap&&(q>.8&&one&&(Math.min(L.conf,m.conf)<80||q>.93)||q>.6&&Math.min(L.conf,m.conf)<62)){L.t2=m.t;if(m.conf>L.conf){L.text=m.text;L.conf=m.conf}}else r.push({...m,t2:m.t})}return r}
 const strip=s=>s.replace(/[’‘`]/g,"'").replace(/^[^A-Za-z]+/,'').replace(/\s+/g,' ').trim();
 
 /* names in the messages, for building teams when none were pasted */
